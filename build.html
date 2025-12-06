@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Copy-Paste Helper</title>
+
+  <style>
+  :root {
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+
+    --bg: linear-gradient(135deg, #5b21b6, #2563eb);
+    --card-bg: rgba(255, 255, 255, 0.2);
+    --border: rgba(255, 255, 255, 0.35);
+    --shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+
+    --primary: #312e81;
+    --primary-hover: #1e1b4b;
+
+    --radius: 16px;
+  }
+
+  body {
+    display: flex;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    background-size: cover;
+    margin: 0;
+  }
+
+  .card {
+    width: min(800px, 92vw);
+    background: var(--card-bg);
+    backdrop-filter: blur(18px);
+    padding: 34px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    animation: fadeIn 0.6s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  h1 {
+    margin: 0 0 10px;
+    font-size: 26px;
+    font-weight: 700;
+    color: white;
+  }
+
+  p.lead {
+    margin: 0 0 22px;
+    color: #dbeafe;
+    font-size: 15px;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    background: rgba(255, 255, 255, 0.35);
+    resize: vertical;
+    font-size: 15px;
+    color: #111;
+    font-weight: 500;
+    line-height: 1.5;
+    transition: border 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  }
+
+  textarea::placeholder {
+    color: #555;
+  }
+
+  textarea:focus {
+    border-color: #a855f7;
+    box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.45);
+    outline: none;
+    background: rgba(255, 255, 255, 0.6);
+  }
+
+  .row {
+    display: flex;
+    gap: 12px;
+    margin-top: 18px;
+    align-items: center;
+  }
+
+  button {
+    padding: 12px 20px;
+    border-radius: 10px;
+    border: 0;
+    background: var(--primary);
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    transition: background 0.25s ease, transform 0.15s ease, box-shadow 0.25s ease;
+    box-shadow: 0 4px 14px rgba(49, 46, 129, 0.25);
+  }
+
+  button:hover:not(:disabled) {
+    background: var(--primary-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(49, 46, 129, 0.35);
+  }
+
+  button:active {
+    transform: translateY(0px);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .hint {
+    margin-left: auto;
+    color: #e0e7ff;
+    font-size: 13px;
+    opacity: 0.8;
+  }
+
+  .status {
+    margin-top: 16px;
+    font-size: 14px;
+    color: #22c55e;
+    opacity: 0;
+    font-weight: 600;
+    transform: translateY(-4px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .status.show {
+    opacity: 1;
+    transform: none;
+  }
+</style>
+
+</head>
+
+<body>
+  <main class="card">
+    <h1>Copy-Paste Helper</h1>
+    <p class="lead">A clean demo of the modern <code>navigator.clipboard</code> Web API.</p>
+
+    <textarea id="area" placeholder="Type text here..."></textarea>
+
+    <div class="row">
+      <button id="copyBtn">Copy</button>
+      <button id="pasteBtn">Paste</button>
+      <div class="hint">Clipboard API Enabled</div>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+    const copyBtn = document.getElementById("copyBtn");
+    const pasteBtn = document.getElementById("pasteBtn");
+    const area = document.getElementById("area");
+    const status = document.getElementById("status");
+
+    function showStatus(msg, ok = true) {
+      status.textContent = msg;
+      status.style.color = ok ? "#0b6b3a" : "#b91c1c";
+      status.classList.add("show");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => status.classList.remove("show"), 1700);
+    }
+
+    // COPY
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(area.value);
+        showStatus("Copied!");
+      } catch {
+        showStatus("Copy failed", false);
+      }
+    });
+
+    // PATCHED PASTE (does not delete text)
+    pasteBtn.addEventListener("click", async () => {
+      try {
+        const clip = await navigator.clipboard.readText();
+
+        const start = area.selectionStart;
+        const end = area.selectionEnd;
+
+        area.value =
+          area.value.slice(0, start) +
+          clip +
+          area.value.slice(end);
+
+        area.selectionStart = area.selectionEnd = start + clip.length;
+
+        showStatus("Pasted!");
+      } catch {
+        showStatus("Paste blocked", false);
+      }
+    });
+  </script>
+</body>
+</html>
